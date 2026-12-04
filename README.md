@@ -104,3 +104,12 @@ Each frame produces lossless `color_rgb/NNNNNN.png` and raw uint16 NumPy
 and multiply its pixels by
 `camera.depth_scale_m_per_unit` in `capture_config.json` to obtain metres.
 `manifest.jsonl` records the requested and measured TCP pose for every frame.
+
+## Repository layout
+
+| path | what |
+|---|---|
+| `capture_semicircles.py`, `path_geometry.py` | UR7e + D405 semicircle capture |
+| `process_pose_gt.py`, `export_gt_variety_subset.py` | AprilTag GT for robot captures |
+| `pose_gt/` | jig GT solver + live overlay; `objects/<object>/` holds each mesh and its jig configs |
+| `engine_block_pose/` | engine block on a D435F: clip capture, GT + GT adjustment, CAD-only pose methods and their benchmark ([README](engine_block_pose/README.md)) |

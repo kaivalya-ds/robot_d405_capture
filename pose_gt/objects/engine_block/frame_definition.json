@@ -1,0 +1,30 @@
+{
+  "source": "engine_block_raw.stl",
+  "T_object_from_raw_stl": [
+    [
+      1.0,
+      0.0,
+      0.0,
+      -80.31722831
+    ],
+    [
+      0.0,
+      0.0,
+      1.0,
+      -61.622903
+    ],
+    [
+      0.0,
+      -1.0,
+      0.0,
+      87.93289185
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "note": "Object frame = bore-circle centre on gasket face; +Z along bore toward liner; +Y up off jig (flat text face); +X toward big fins. Bore dia 51.0 mm, liner OD 57.5 mm."
+}
