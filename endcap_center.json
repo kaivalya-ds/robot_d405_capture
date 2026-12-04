@@ -1,0 +1,23 @@
+{
+  "schema": "ur7e-object-center/1",
+  "robot_ip": "192.168.1.101",
+  "frame": "base",
+  "position_m": [
+    -0.03490185970782922,
+    0.608972246698541,
+    0.09237955317447938
+  ],
+  "reference_quat_xyzw": [
+    0.9998577402388888,
+    0.007168171762813593,
+    0.004114000061047651,
+    0.014703455425828744
+  ],
+  "source": "current_tcp",
+  "recorded_utc": "2026-09-18T13:59:41.470069+00:00",
+  "robot_state_at_recording": {
+    "derived_mode": "IDLE",
+    "safety": "SafetyAxis.NORMAL",
+    "fault": false
+  }
+}

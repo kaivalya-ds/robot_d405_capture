@@ -52,7 +52,8 @@ back 1080p → 720p → 480p automatically), detects the tags, and draws:
 | key | action |
 |-----|--------|
 | `s` | capture: freeze the pose and save `captured_pose_<jig>.json` |
-| `c` | clear the frozen capture (back to live) |
+| `c` | save the current rendered overlay frame to the object's `.temp/` folder for calibration |
+| `r` | clear the frozen capture (back to live) |
 | `m` | toggle the CAD overlay on/off |
 | `+` / `-` | CAD opacity up / down |
 | `q` / `Esc` | quit |

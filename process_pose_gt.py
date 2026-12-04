@@ -24,8 +24,13 @@ import numpy as np
 
 
 HERE = Path(__file__).resolve().parent
-REPO_ROOT = HERE.parent
-POSE_GT_ROOT = REPO_ROOT / "pose_gt"
+# pose_gt/ is a sibling of this module, not of its parent directory.
+POSE_GT_ROOT = HERE / "pose_gt"
+if not (POSE_GT_ROOT / "live_overlay.py").is_file():
+    raise ModuleNotFoundError(
+        f"live_overlay.py not found under {POSE_GT_ROOT}; expected pose_gt/ "
+        f"beside {Path(__file__).name}"
+    )
 sys.path.insert(0, str(POSE_GT_ROOT))
 import live_overlay as GT  # noqa: E402
 

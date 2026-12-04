@@ -60,7 +60,7 @@ TCP reference point to the object center, records that pose, and does not move:
 ```powershell
 python robot_d405_capture/capture_semicircles.py `
   --robot-ip 192.168.1.101 `
-  --camera-serial 409122271039
+  --camera-serial 260322279003
 ```
 
 Inspect `capture_config.json` and `planned_poses.jsonl` in the printed output
@@ -69,7 +69,7 @@ folder. Then run the actual capture into a new output folder:
 ```powershell
 python robot_d405_capture/capture_semicircles.py `
   --robot-ip 192.168.1.101 `
-  --camera-serial 409122271039 `
+  --camera-serial 260322279003 `
   --jig-config pose_gt/objects/matka/jig1_config.json `
   --output robot_d405_capture/captures/run_001 `
   --execute
@@ -93,7 +93,7 @@ stop accessible. Test a small, safe subset before the complete run, for example:
 
 ```powershell
 python robot_d405_capture/capture_semicircles.py `
-  --robot-ip 192.168.1.101 --camera-serial 409122271039 `
+  --robot-ip 192.168.1.101 --camera-serial 260322279003 `
   --min-radius-cm 30 --max-radius-cm 31 `
   --angle-start-deg 80 --angle-end-deg 100 --angle-step-deg 5 `
   --output robot_d405_capture/captures/safety_test --execute

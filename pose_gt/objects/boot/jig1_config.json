@@ -19,5 +19,5 @@
   "reproj_err_max_px": 3.0,
   "min_tags": 1,
 
-  "cad_stl": "metal.stl"
+  "cad_stl": "boot.stl"
 }

@@ -130,7 +130,7 @@ def parse_args() -> argparse.Namespace:
                         help="UR7e controller IP")
     parser.add_argument("--dex-bridge-root", type=Path,
                         default=Path(r"C:\Users\asus\dexsent\imp\dex-bridge"))
-    parser.add_argument("--camera-serial", default="409122271039")
+    parser.add_argument("--camera-serial", default="260322279003")
     parser.add_argument("--output", type=Path,
                         default=HERE / "captures" / datetime.now().strftime("%Y%m%d_%H%M%S"))
     parser.add_argument("--center", nargs=3, type=float, metavar=("X", "Y", "Z"),
@@ -140,6 +140,9 @@ def parse_args() -> argparse.Namespace:
                         help="reference TCP quaternion; required with --center")
     parser.add_argument("--center-file", type=Path,
                         help="JSON object-center record; skips jog-and-record")
+    parser.add_argument("--center-current-tcp", action="store_true",
+                        help="use the live TCP pose as the object center without "
+                             "the jog-and-press-Enter prompt")
     parser.add_argument(
         "--jig-config",
         type=Path,
@@ -183,6 +186,8 @@ def parse_args() -> argparse.Namespace:
     args = parser.parse_args()
     if args.center is not None and args.center_file is not None:
         parser.error("use either --center or --center-file, not both")
+    if args.center_current_tcp and (args.center is not None or args.center_file is not None):
+        parser.error("--center-current-tcp cannot be combined with --center or --center-file")
     if args.center_file is not None and args.reference_quat is not None:
         parser.error("--reference-quat is read from --center-file")
     if (args.center is None) != (args.reference_quat is None):
@@ -240,11 +245,22 @@ async def main() -> None:
         })
         await driver.connect()
         await driver.enable()
-        await asyncio.to_thread(input,
-            "Jog the TCP reference point to the OBJECT CENTER, stop jogging, then press Enter... ")
+        if not args.center_current_tcp:
+            await asyncio.to_thread(input,
+                "Jog the TCP reference point to the OBJECT CENTER, stop jogging, then press Enter... ")
         recorded_pose = await read_tcp_pose(driver)
         center = recorded_pose["position_m"]
         reference_quat = recorded_pose["quat_xyzw"]
+        write_json(output / "recorded_center.json", {
+            "schema": "ur7e-object-center/1",
+            "robot_ip": args.robot_ip,
+            "frame": "base",
+            "position_m": center,
+            "reference_quat_xyzw": reference_quat,
+            "source": "current_tcp" if args.center_current_tcp else "jogged_tcp",
+            "recorded_utc": datetime.now(timezone.utc).isoformat(),
+        })
+        print(f"Recorded object center from live TCP -> {output / 'recorded_center.json'}")
 
     radii_cm = float_range(args.min_radius_cm, args.max_radius_cm,
                            args.radius_step_cm, inclusive=args.include_max_radius)

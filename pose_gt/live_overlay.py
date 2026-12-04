@@ -14,17 +14,19 @@ Overlay: detected tags + ids, per-tag object-origin markers (verify each
 april->object transform), the fused OBJECT frame, the STL frame, and the CAD as
 a translucent shaded surface.
 
-Keys: q quit | s capture (-> captured_pose.json) | c clear | m cad on/off |
-      +/- opacity
+Keys: q quit | s capture (-> captured_pose.json) | c save calibration image |
+      r clear | m cad on/off | +/- opacity
 """
 import argparse
 import json
+from datetime import datetime
 from pathlib import Path
 
 import cv2
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
+MAX_DRAW_COORD_PX = 1_000_000.0
 
 
 # --------------------------------------------------------------------------- #
@@ -252,24 +254,52 @@ def solve_object_pose(dets, corners_obj, K, dist, corner_shift, sweep=False):
 # overlay drawing
 # --------------------------------------------------------------------------- #
 def draw_axes(img, R, t_mm, K, dist, L=30.0, thick=3):
-    rvec = cv2.Rodrigues(R)[0]
+    R = np.asarray(R, dtype=np.float64).reshape(3, 3)
+    t_mm = np.asarray(t_mm, dtype=np.float64).reshape(3)
+    if not np.isfinite(R).all() or not np.isfinite(t_mm).all():
+        return
+
     pts = np.array([[0, 0, 0], [L, 0, 0], [0, L, 0], [0, 0, L]], np.float64)
+    # A pose at/behind the camera plane produces unbounded image coordinates.
+    # Do not send those invalid values to OpenCV's drawing functions.
+    cam_pts = (R @ pts.T).T + t_mm
+    if np.any(cam_pts[:, 2] <= 1e-6):
+        return
+    rvec = cv2.Rodrigues(R)[0]
     p, _ = cv2.projectPoints(pts, rvec, t_mm, K, dist)
-    p = p.reshape(-1, 2).astype(int)
+    p = p.reshape(-1, 2)
+    if not np.isfinite(p).all() or np.any(np.abs(p) > MAX_DRAW_COORD_PX):
+        return
+    p = np.rint(p).astype(np.int32)
+    origin = (int(p[0, 0]), int(p[0, 1]))
     for i, col in [(1, (0, 0, 255)), (2, (0, 255, 0)), (3, (255, 0, 0))]:
-        cv2.line(img, tuple(p[0]), tuple(p[i]), col, thick, cv2.LINE_AA)
+        endpoint = (int(p[i, 0]), int(p[i, 1]))
+        cv2.line(img, origin, endpoint, col, thick, cv2.LINE_AA)
 
 
 def draw_model_mesh(img, R, t_mm, K, dist, verts_mm, tris, alpha=0.45,
                     base=(0, 170, 255)):
     """Translucent shaded CAD: project, back-face cull, painter's sort, fill."""
+    R = np.asarray(R, dtype=np.float64).reshape(3, 3)
+    t_mm = np.asarray(t_mm, dtype=np.float64).reshape(3)
+    if (not np.isfinite(R).all() or not np.isfinite(t_mm).all() or
+            not np.isfinite(verts_mm).all()):
+        return
     rvec = cv2.Rodrigues(R)[0]
     Vc = (R @ verts_mm.T).T + t_mm
-    P = cv2.projectPoints(verts_mm, rvec, t_mm, K, dist)[0].reshape(-1, 2).astype(np.int32)
+    p_float = cv2.projectPoints(verts_mm, rvec, t_mm, K, dist)[0].reshape(-1, 2)
+    drawable_verts = (np.isfinite(p_float).all(axis=1) &
+                      (np.abs(p_float) <= MAX_DRAW_COORD_PX).all(axis=1) &
+                      (Vc[:, 2] > 1e-6))
+    if not np.any(drawable_verts):
+        return
+    P = np.zeros((len(verts_mm), 2), dtype=np.int32)
+    P[drawable_verts] = np.rint(p_float[drawable_verts]).astype(np.int32)
     tv = Vc[tris]
     n = np.cross(tv[:, 1] - tv[:, 0], tv[:, 2] - tv[:, 0])
     n /= (np.linalg.norm(n, axis=1, keepdims=True) + 1e-9)
-    order = np.where(n[:, 2] < 0)[0]
+    drawable_faces = np.all(drawable_verts[tris], axis=1)
+    order = np.where(drawable_faces & np.isfinite(n[:, 2]) & (n[:, 2] < 0))[0]
     order = order[np.argsort(tv[order][:, :, 2].mean(1))[::-1]]
     shade = np.clip(-n[:, 2], 0.25, 1.0)
     overlay = img.copy()
@@ -293,6 +323,16 @@ def load_cad(cfg):
     mesh = trimesh.load(str(p))
     verts_mm = np.asarray(mesh.vertices, dtype=np.float64) + cfg.stl_to_object_mm
     return verts_mm, np.asarray(mesh.faces)
+
+
+def save_calibration_image(image, output_dir):
+    """Save one rendered BGR overlay frame and return its path."""
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    out = output_dir / datetime.now().strftime("calibration_%Y%m%d_%H%M%S_%f.png")
+    if not cv2.imwrite(str(out), image):
+        raise OSError(f"failed to save calibration image: {out}")
+    return out
 
 
 # --------------------------------------------------------------------------- #
@@ -334,6 +374,8 @@ def main():
 
     cfg = JigConfig(args.config)
     print(f"loaded config: {cfg.name}  ({cfg.path.name})")
+    calibration_dir = cfg.path.parent / ".temp"
+    print(f"calibration images: {calibration_dir}")
     corners_obj = cfg.tag_corners_obj()
 
     import pyrealsense2 as rs  # noqa: F401
@@ -361,7 +403,10 @@ def main():
             cf = pipe.wait_for_frames().get_color_frame()
             if not cf:
                 continue
-            img = np.asanyarray(cf.get_data()).copy()
+            # Keep this raw frame separate from the annotated overlay so `c`
+            # produces calibration-ready images without tags, axes, or CAD.
+            raw_img = np.asanyarray(cf.get_data()).copy()
+            img = raw_img.copy()
             gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
             dets = detect_tags(gray, detector)
 
@@ -423,7 +468,7 @@ def main():
                                   for tid, (Ri, ti, ei) in sorted(per_origins.items()))
                 hud.append("per-tag origin dev(mm) " + spread)
 
-            hud.append("q quit | s capture | c clear | m cad | +/- opacity")
+            hud.append("q quit | s capture | c save calibration | r clear | m cad | +/- opacity")
             for i, line in enumerate(hud):
                 y = 34 + 30 * i
                 cv2.putText(img, line, (10, y), cv2.FONT_HERSHEY_SIMPLEX, 0.7,
@@ -471,6 +516,14 @@ def main():
                 else:
                     print("[CAPTURE] no valid tags")
             elif key == ord('c'):
+                try:
+                    # `img` is the fully rendered frame currently shown in the
+                    # OpenCV window, including tags, axes, CAD, and HUD text.
+                    out = save_calibration_image(img, calibration_dir)
+                    print(f"[CALIBRATION IMAGE] saved -> {out}")
+                except OSError as exc:
+                    print(f"[CALIBRATION IMAGE] {exc}")
+            elif key == ord('r'):
                 captured = None
                 print("[capture cleared]")
             elif key == ord('m'):

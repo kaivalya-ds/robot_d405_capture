@@ -1,11 +1,39 @@
-
-# Python cache files
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
 __pycache__/
 *.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+env/
 
-# Reports
+# ---------------------------------------------------------------------------
+# Recorded data and generated outputs (large; kept out of git)
+# ---------------------------------------------------------------------------
+# robot / D435F capture runs, incl. engine_block_pose/captures/<clip>/
+captures/
+# GT reports and exports
 reports/
 exports/
-captures/
-# Pose-method model caches
+exports_zip/
+*.zip
+# live_overlay.py: `c` saves calibration frames to objects/<object>/.temp/, `s` writes captured_pose_<jig>.json
+.temp/
+captured_pose_*.json
+# pose-method model caches (point_cloud_ppf_ir writes <object>/vision_cache/)
 vision_cache/
+# run logs
+*.log
+
+# ---------------------------------------------------------------------------
+# Editor / OS
+# ---------------------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
