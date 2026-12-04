@@ -1,8 +1,0 @@
-numpy>=1.26,<2.3
-scipy>=1.11
-opencv-contrib-python==4.10.0.84   # cv2.ppf_match_3d (empty in OpenCV 5) + aruco for the tag GT
-open3d==0.19.0
-trimesh>=4
-pyrealsense2                        # capture_d435f.py
-gmsh          # only for STEP input to point_cloud_ppf_ir
-ultralytics   # only for ppf_icp_pose_6d (YOLO-seg / SAM)

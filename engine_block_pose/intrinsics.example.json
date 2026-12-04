@@ -1,1 +1,0 @@
-{"fx": 648.5442504882812, "fy": 648.5442504882812, "cx": 631.7222900390625, "cy": 353.40899658203125, "width": 1280, "height": 720, "ir_baseline_m": 0.04998984560370445, "_doc": "D435f 1280x720 example; ir_baseline_m is needed by point_cloud_ppf_ir only; optional T_depth_ir 4x4"}
